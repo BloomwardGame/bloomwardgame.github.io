@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloomward</title>
+<meta name="description" content="Bloomward is a single-player voxel role-playing game. Light the waystones and bring a grey kingdom back to green.">
+<meta name="theme-color" content="#3c3c54">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 0 19 19' shape-rendering='crispEdges'%3E%3Cpath fill='%233c3c54' d='M3 6h7v10h2v3h-11v-3h2z'/%3E%3Cpath fill='%2317a090' d='M6 0h1v1h1v2h-1v1h-1v-1h-1v-2h1zM5 8h3v2h-3zM5 12h1v2h-1zM7 12h1v2h-1z'/%3E%3C/svg%3E">
+<meta property="og:title" content="Bloomward">
+<meta property="og:type" content="website">
+<meta property="og:description" content="A single-player voxel RPG about bringing a grey kingdom back to green.">
+<meta property="og:url" content="https://bloomwardgame.github.io/">
+<meta property="og:image" content="https://bloomwardgame.github.io/img/waystone.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="font/GrenzeGotisch-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Grenze Gotisch";font-weight:600;font-display:swap;src:url(font/GrenzeGotisch-600.woff2) format("woff2")}
+@font-face{font-family:Grenze;font-weight:400 600;font-display:swap;src:url(font/Grenze.woff2) format("woff2")}
+.btn{display:inline-grid;place-items:center;text-decoration:none}
+/* Every colour is sampled from the game's own footage. */
+:root{color-scheme:dark;--nav:56px;--side:20px;--under:240px;--gloom:#3c3c54;--ash:#b4b8ae;--forest:#17331d;--grass:#b4cc3c;--sky:#7f97d0;--stone:#4fe0cf;--lamp:#f8f0bd;--night:#1d1d33}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:var(--nav);scroll-behavior:smooth}
+body{margin:0;background:var(--forest);color:var(--lamp);font:400 21px/1.42 Grenze,Georgia,serif;overflow-x:clip}
+img,video{display:block;width:100%;height:100%;object-fit:cover}
+h1,h2{font-family:"Grenze Gotisch",Grenze,Georgia,serif;font-weight:600;margin:0;text-wrap:balance}
+h2{font-size:clamp(38px,5vw,60px);line-height:1}
+p{margin:0;max-width:34em;text-wrap:pretty}
+h2+p{margin-top:.6em}
+button,.btn{font:600 21px/1 Grenze,Georgia,serif;min-height:56px;padding:0 24px 3px;border:0;border-radius:0;cursor:pointer;touch-action:manipulation;color:#06302c;user-select:none;-webkit-user-select:none}
+/* Hover lifts a button and grass grows on it; pressing pushes it down. A film that can be clicked moves its own button. */
+button,.btn{--face:var(--stone);--lit:#86f3e6;--edge:#1f8f86;--blade:var(--grass);position:relative;background:var(--face);box-shadow:0 6px 0 var(--edge);transition:transform .12s,box-shadow .12s,background-color .12s;-webkit-tap-highlight-color:transparent}
+button::after,.btn::after{content:"";position:absolute;inset:-4px 0 -10px}
+button::before,.btn::before{content:"";position:absolute;inset:auto 0 100%;height:12px;background:var(--blade);clip-path:inset(100% 0 0);transition:clip-path .22s;pointer-events:none;-webkit-mask:var(--blades) 0 100%/48px 12px;mask:var(--blades) 0 100%/48px 12px}
+:root{--blades:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v2h-1zM2 1h1v3h-1zM3 3h2v1h-2zM5 0h1v4h-1zM7 2h1v2h-1zM9 1h1v3h-1zM10 3h2v1h-2zM12 2h1v2h-1zM14 0h1v4h-1z'/%3E%3C/svg%3E")}
+@media(hover:hover){
+ :is(button,.btn):hover,.tap:hover+.bar button{animation:none;transform:translateY(-3px);background:var(--lit);box-shadow:0 9px 0 var(--edge)}
+ :is(button,.btn):hover::before,.tap:hover+.bar button::before{clip-path:inset(0)}
+}
+:is(button,.btn):active:active,.tap:active+.bar button{animation:none;transform:translateY(5px);background:var(--face);box-shadow:0 1px 0 var(--edge)}
+button[aria-disabled=true]{cursor:default;opacity:.6}
+:focus-visible{outline:3px solid var(--ring,var(--lamp));outline-offset:4px}
+.glide .bar{--ring:var(--night)}/* Teal always means it can be clicked. */
+p a{color:var(--stone)}
+::selection{background:var(--stone);color:#06302c}
+.skip{position:absolute;left:12px;top:12px;z-index:10;padding:10px 16px;background:var(--night);color:var(--lamp);transform:translateY(-90px)}
+.skip:focus{transform:none}
+section,header{position:relative}
+
+header{background:var(--gloom);color:var(--ash);transition:background 1.6s .3s,color 1.2s .3s}
+header.on{background:var(--forest);color:var(--lamp)}
+#bloom{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+/* The vines hang below the letters, so the gap under the title grows with it. */
+header{--fs:clamp(60px,20.9vw,250px)}
+.top{padding:40px var(--side) 24px}
+#what{margin-top:calc(var(--fs)*.2 + 8px);line-height:30px}
+h1{font-size:var(--fs);line-height:.8;white-space:nowrap}
+/* Framed to keep both the stone and the hero in; stoneAt() in site.js uses the same 55%. */
+.scene video,.scene .still{object-position:50% 55%}
+/* Film, words and button together fill one screen and no more. */
+.scene{position:relative;height:clamp(240px,100svh - var(--nav) - 102px - var(--fs) - var(--under) + 48px,112vw);overflow:hidden}
+button,.btn{min-width:232px}
+#glow{position:absolute;width:300px;height:340px;margin:-170px -150px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#4fe0cf99,#4fe0cf00);transition:opacity .2s}
+.on #glow{opacity:0!important;transition:opacity .8s}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:24px 32px;padding:32px var(--side) 40px;position:relative;z-index:3}
+
+.glide,.boss{background:var(--sky)}
+.glide .film,.boss .film{height:clamp(260px,100svh - var(--nav) - var(--under),112vw)}
+.film{overflow:hidden;position:relative}
+.still{position:absolute;inset:0;opacity:0;transition:opacity .7s;pointer-events:none}
+.still.up{opacity:1;transition-duration:.35s}
+.tap{cursor:pointer}
+#wind{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ready{animation:ready 2.6s ease-in-out infinite}
+@keyframes ready{0%,55%,100%{transform:none;box-shadow:0 6px 0 #1f8f86}75%{transform:translateY(-5px);box-shadow:0 11px 0 #1f8f86}}
+.boss video{object-position:33% 50%}
+.glide .bar{color:var(--night)}.boss .bar{background:var(--night)}
+.bar>div{flex:1 1 300px}
+.hit .film{animation:hit .45s steps(6)}
+@keyframes hit{0%,100%{transform:none}15%{transform:translate(-14px,18px)}35%{transform:translate(12px,-10px)}55%{transform:translate(-8px,6px)}75%{transform:translate(5px,-3px)}}
+
+.pair{display:grid;background:var(--forest)}
+.pair>div{padding:48px var(--side)}
+.pair figure{margin:0;height:78vw;overflow:hidden}
+/* Zoomed so the frame cuts the hero at the waist, not along the soles. */
+.pair img{transform:scale(1.24);transform-origin:48% 22%}
+#field{display:block;width:100%;height:96px;margin-top:-96px;z-index:2;touch-action:pan-y;cursor:pointer}
+.pair>div{padding-bottom:144px}
+.play{background:#28562f;padding:40px var(--side) 64px}
+.play h2+p{margin-top:16px}
+.play button,.play .btn{margin-top:32px}
+.note{margin-top:24px;font-size:18px}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+@media(hover:hover){p a:hover{text-decoration-thickness:3px}p a:hover{color:#86f3e6}}
+p a:active{opacity:.7}
+footer p>a:only-child{display:inline-block;padding:8px 0}
+.play output{display:block;margin-top:16px}
+.play output:empty{display:none}
+footer{background:var(--night);padding:40px var(--side) 48px;font-size:18px}
+footer p{max-width:42em}footer p+p{margin-top:16px}
+.made{font:600 clamp(28px,3vw,38px)/1.1 "Grenze Gotisch",Grenze,serif}
+.legal{opacity:.85}
+
+/* The menu has its own strip across the top, so it never sits on a heading. */
+nav{position:sticky;top:0;z-index:9;display:flex;height:var(--nav);background:var(--night);padding:0 8px}
+nav a{position:relative;display:flex;align-items:center;gap:8px;min-width:48px;padding:0 12px;font-size:18px;text-decoration:none;-webkit-tap-highlight-color:transparent}
+nav a:last-child{margin-left:auto}
+nav a::after{content:"";position:absolute;inset:auto 12px 0;height:3px;background:var(--lamp);transform:scaleX(0);transition:transform .2s}
+nav a[aria-current]::after{transform:none}
+nav svg{width:24px;height:35px;shape-rendering:crispEdges}
+nav b{font-weight:400;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+nav .s{fill:#5b5b74}nav .r{fill:#3c3c54}
+nav .on .r{fill:var(--stone)}
+nav a:focus-visible{outline-offset:-3px}
+@media(hover:hover){nav a:hover{background:var(--gloom)}nav a:hover .s{fill:#8f90ab}nav a:hover .r{fill:var(--stone)}}
+nav a:active{opacity:.7}
+nav span{padding:7px 14px 9px;background:var(--stone);color:#06302c;font-weight:600;transition:background-color .12s}
+nav a:last-child::after{display:none}
+@media(hover:hover){nav a:last-child:hover{background:none}nav a:hover span{background:#86f3e6}}
+
+@media(min-width:760px){
+ :root{--side:4vw;--under:176px}
+ header{--fs:max(110px,min(21.4vw,28svh))}
+ .scene{height:clamp(200px,100svh - var(--nav) - 102px - var(--fs) - 134px,56vw)}
+ .glide .film,.boss .film{height:clamp(300px,100svh - var(--nav) - var(--under),56vw)}
+ nav{padding:0 calc(var(--side) - 12px)}
+ nav a{padding:0 16px 0 12px}nav a:last-child{padding-right:12px}
+ nav b{position:static;clip-path:none;width:auto;height:auto}
+ .boss video{object-position:50% 50%}
+ .glide .bar button,.boss .bar button{order:-1}
+ .pair{grid-template-columns:1fr 1fr}
+ .pair>div{padding:64px var(--side) 144px;align-self:center}
+ .pair figure{height:auto;min-height:44vw;order:2}
+}
+/* Wide windows are short, so the button sits beside the title and the film keeps its height. */
+@media(min-width:1200px) and (min-aspect-ratio:8/5){
+ header{--fs:min(34svh,(92vw - 290px)/4.3);display:grid;grid-template-columns:auto 1fr}
+ .top{padding-right:0}
+ .scene{grid-area:2/1/3/3;height:clamp(240px,100svh - var(--nav) - 102px - var(--fs),56vw)}
+ header .bar{grid-area:1/2;align-self:end;justify-self:end;flex-direction:column;align-items:flex-start;gap:28px;width:calc(232px + var(--side));padding:0 var(--side) calc(68px + var(--fs)*.24) 0}
+ header .bar p{order:-1}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}header,.still{transition:none}.ready{animation:none}.hit .film{animation:none}*,::before,::after{transition:none!important}}
+</style></head><body>
+<a class="skip" href="#play">Skip to the playtest</a>
+<nav aria-label="Travel between waystones" id="stones"></nav>
+<header id="village">
+ <div class="top">
+  <h1 id="name">Bloomward</h1>
+  <p id="what">A single-player voxel RPG</p>
+ </div>
+ <div class="scene tap" id="scene"><video id="vBloom" src="vid/bloom.mp4" poster="img/bloom0.jpg" muted playsinline preload="auto" aria-label="A grey village turning green when its waystone is lit"></video><img class="still" src="img/bloom0.jpg" alt=""></div>
+ <div class="bar"><button class="ready" id="light" type="button">Light the waystone</button><p id="lightSay" role="status">This land has gone grey.</p></div>
+ <div id="glow"></div>
+ <canvas id="bloom" aria-hidden="true"></canvas>
+</header>
+<main>
+ <section class="glide" id="cliff">
+  <div class="film tap"><video id="vGlide" src="vid/glide.mp4" poster="img/glide0.jpg" muted playsinline preload="metadata" aria-label="The hero jumping off a cliff and gliding"></video><img class="still" src="img/glide0.jpg" alt=""><canvas id="wind" aria-hidden="true"></canvas></div>
+  <div class="bar"><div><h2>There’s a glider</h2><p>Find a cliff and jump.</p></div><button class="ready" id="jump" type="button">Jump</button></div>
+ </section>
+ <section class="boss" id="brute">
+  <div class="film tap" id="ring"><video id="vBoss" src="vid/boss_slam.mp4" poster="img/boss0.jpg" muted playsinline preload="auto" aria-label="A huge mossy stone creature swinging its fist at you"></video></div>
+  <div class="bar"><div><h2>This is the Greymoss Brute</h2><p id="bossSay" role="status">Dodge just before his fist lands.</p></div><button id="dodge" type="button">Fight him</button></div>
+ </section>
+ <section class="pair">
+  <figure><img src="img/waystone.jpg" alt="The hero in front of a glowing waystone between two cottages" loading="lazy"></figure>
+  <div><h2>Villages open up again</h2><p>Light a village’s waystone and its shop opens. You can travel back there from any other stone you’ve lit. The stones at the top of this page work the same way.</p></div>
+ </section>
+ <section class="play" id="play">
+  <canvas id="field" style="position:absolute;left:0;top:0" aria-hidden="true"></canvas>
+  <h2>I need people who’ve never seen it</h2>
+  <p>The first chapter is playable, from waking up to the boss in the old castle. I’d like to watch a few strangers play it and find out where they get stuck.</p>
+  <button id="ask" type="button">Ask to playtest</button>
+  <p class="note">Opens a Google Form that asks for your name, email and PC. See the <a href="privacy.html">privacy policy</a>.</p>
+  <output id="asked" for="ask"></output>
+ </section>
+</main>
+<footer>
+ <p class="made">Made by Matthew with Unity®</p>
+ <p>Bloomward is a single-player game. It’s unfinished and has no release date.</p>
+ <p>All the footage was recorded in the game. Some shots were set up for the camera. AI tools helped make the game’s code, art, music and writing, and this website.</p>
+ <p><a href="privacy.html">Privacy policy</a></p>
+ <p class="legal">Unity is a trademark or registered trademark of Unity Technologies or its affiliates in the U.S. and elsewhere. Bloomward is not sponsored by or affiliated with Unity Technologies or its affiliates.</p>
+</footer>
+<script src="site.js"></script>
+</body></html>
