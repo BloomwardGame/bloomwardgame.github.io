@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 /* Moments in the films, in seconds; the stone's place is a share of the frame. */
 const STONE = { x: .492, y: .45, hold: 1.15 }, EDGE = 1.85;
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const GRASS = ['#9cb43c', '#b4cc3c', '#cfdc48'], ROOT = '#4c7a2c', PETAL = ['#f8f0bd', '#f8f0bd', '#8fb0f0'];
 
 /* Waystones in the menu: each lights when its section's button has been used. */
@@ -144,7 +144,7 @@ const film = (id, hold) => {
     if (v.currentTime >= hold) { v.pause(); state = 'held'; } else requestAnimationFrame(holdOn);
   };
   const open = () => { state = 'opening'; v.playbackRate = .6; v.play().then(holdOn, () => { state = 'held'; }); };
-  if (!calm) new IntersectionObserver(([e]) => { if (e.isIntersecting && state === 'new') open(); }, { threshold: .55 }).observe(v);
+  new IntersectionObserver(([e]) => { if (!calm && e.isIntersecting && state === 'new') open(); }, { threshold: .55 }).observe(v);
   /* Back to the start behind a fade, so the picture never jumps. */
   const back = then => {
     const mine = ++turn;
@@ -193,10 +193,11 @@ const windFrame = now => {
     l.x += l.v * gust * dt; l.y += (Math.sin(now / 500 + l.p) * 30 - 34 * gust) * dt;
     wg.fillStyle = l.c; wg.fillRect(l.x, l.y, l.s, l.s);
   }
-  if (wSee) requestAnimationFrame(windFrame); else wRun = false;
+  if (wSee && !calm) requestAnimationFrame(windFrame); else { wRun = false; if (calm) { leaves = []; wg.clearRect(0, 0, ww, wh); } }
 };
 const windSize = () => { ww = wc.parentElement.clientWidth; wh = wc.parentElement.clientHeight; wg = size(wc, ww, wh); };
-if (!calm) new IntersectionObserver(([e]) => { wSee = e.isIntersecting; if (wSee && !wRun) { wRun = true; wT = performance.now(); windSize(); requestAnimationFrame(windFrame); } }).observe(wc);
+const blow = () => { if (wSee && !wRun && !calm) { wRun = true; wT = performance.now(); windSize(); requestAnimationFrame(windFrame); } };
+new IntersectionObserver(([e]) => { wSee = e.isIntersecting; blow(); }).observe(wc);
 const leap = () => { cliff.start(); gust = 5; litStone('cliff'); $('jump').classList.remove('ready'); $('jump').textContent = 'Jump again'; };
 $('jump').addEventListener('click', leap);
 wc.parentElement.addEventListener('click', leap);
@@ -265,6 +266,17 @@ if (SIGN_UP) {
   a.href = SIGN_UP; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn'; a.id = 'ask'; a.textContent = 'Ask to playtest';
   $('ask').replaceWith(a);
 } else $('ask').addEventListener('click', () => { $('asked').textContent = 'Sign-ups aren’t open yet.'; });
+
+/* A way to stop everything that moves by itself. It lasts until the page is reloaded, so nothing is stored. */
+const settle = on => {
+  calm = on;
+  document.body.classList.toggle('calm', on);
+  $('calm').textContent = on ? 'Start the moving effects' : 'Stop the moving effects';
+  if (on) { cubes = []; document.querySelectorAll('video').forEach(v => { if (v !== vS || !fight) v.pause(); }); }
+  else { wake(); blow(); }
+};
+if (calm) settle(true);
+$('calm').addEventListener('click', () => settle(!calm));
 
 let last = 0;
 const lay = () => {

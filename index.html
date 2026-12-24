@@ -71,6 +71,7 @@ button,.btn{min-width:232px}
 .tap{cursor:pointer}
 #wind{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ready{animation:ready 2.6s ease-in-out infinite}
+.calm .ready,.calm.calm .hit .film{animation:none}
 @keyframes ready{0%,55%,100%{transform:none;box-shadow:0 6px 0 #1f8f86}75%{transform:translateY(-5px);box-shadow:0 11px 0 #1f8f86}}
 .boss video{object-position:33% 50%}
 .glide .bar{color:var(--night)}.boss .bar{background:var(--night)}
@@ -92,7 +93,10 @@ button,.btn{min-width:232px}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 @media(hover:hover){p a:hover{text-decoration-thickness:3px}p a:hover{color:#86f3e6}}
 p a:active{opacity:.7}
-footer p>a:only-child{display:inline-block;padding:8px 0}
+footer ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:0 32px}
+footer li a,#calm{display:inline-block;padding:10px 0;min-height:44px;font:400 18px/24px Grenze,Georgia,serif;color:var(--stone);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#calm{min-width:0;border:0;background:none;box-shadow:none;transform:none!important}#calm::before,#calm::after{display:none}
+@media(hover:hover){footer li a:hover,#calm:hover{color:#86f3e6;text-decoration-thickness:3px}}
 .play output{display:block;margin-top:16px}
 .play output:empty{display:none}
 footer{background:var(--night);padding:40px var(--side) 48px;font-size:18px}
@@ -179,7 +183,9 @@ nav a:last-child::after{display:none}
  <p class="made">Made by Matthew with Unity®</p>
  <p>Bloomward is a single-player game. It’s unfinished and has no release date.</p>
  <p>All the footage was recorded in the game. Some shots were set up for the camera. AI tools helped make the game’s code, art, music and writing, and this website.</p>
- <p><a href="privacy.html">Privacy policy</a></p>
+ <p>Questions? Write to <a href="mailto:bloomwardofficial@gmail.com">bloomwardofficial@gmail.com</a>.</p>
+ <ul><li><a href="privacy.html">Privacy and cookies</a></li><li><button id="calm" type="button">Stop the moving effects</button></li></ul>
+ <p class="legal">Game, footage and words © 2026 Matthew.</p>
  <p class="legal">Unity is a trademark or registered trademark of Unity Technologies or its affiliates in the U.S. and elsewhere. Bloomward is not sponsored by or affiliated with Unity Technologies or its affiliates.</p>
 </footer>
 <script src="site.js"></script>
