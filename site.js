@@ -97,6 +97,37 @@ const cube = (s, up, spread) => {
   return { x: s.x + (Math.random() - .5) * s.r * .9, y: s.y + (Math.random() - .5) * s.r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: cell * (Math.random() > .7 ? 1.6 : 1), t: 0, life: 1.1 + Math.random() * 1.1, col: Math.random() > .35 ? '#4fe0cf' : GRASS[2] };
 };
 const burst = () => { const s = stoneAt(); if (!calm) for (let i = 0; i < 60; i++) cubes.push(cube(s, 330, 2.6)); };
+/* The Gloam: blocks of darkness over the film. The stone holds a little of it off, your pointer carries a light,
+   and lighting the stone drives it out in a wave. `clear` is how far that wave has got. */
+const GLOAM = '#14141f', lamp = { x: 0, y: 0, on: 0, want: 0 };
+let clear = 0;
+const gloam = (now, dt) => {
+  const s = stoneAt(), b = $('scene').getBoundingClientRect(), hb = head.getBoundingClientRect();
+  const x0 = b.left - hb.left, y0 = b.top - hb.top, far = Math.hypot(W, b.height), size = Math.max(10, Math.round(s.r / 5));
+  /* Edges snap to the screen's own pixels, so no light leaks between the blocks. */
+  const px = cv.width / W, snap = v => Math.round(v * px) / px;
+  if (calm) clear = lit ? far : 0;
+  else clear = lit ? Math.min(far, clear + far * .8 * dt) : Math.max(0, clear - far * 1.6 * dt);
+  lamp.on += (lamp.want - lamp.on) * Math.min(1, dt * 5);
+  if (clear >= far) return;
+  const hold = s.r * (2.9 + near * 1.4 + (calm ? 0 : .12 * Math.sin(now / 900))), carry = s.r * 2.3 * lamp.on;
+  for (let i = 0; i * size < b.width; i++) for (let j = 0; j * size < b.height; j++) {
+    const x = x0 + (i + .5) * size, y = y0 + (j + .5) * size, d = Math.hypot(x - s.x, y - s.y);
+    const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5, rough = (h - Math.floor(h) - .5) * .3;
+    const front = d - clear + rough * size * 6;
+    if (front < 0) continue;
+    let t = d / hold;
+    if (carry > 1) t = Math.min(t, Math.hypot(x - lamp.x, y - lamp.y) / carry);
+    t = Math.max(0, Math.min(1, (t + rough + (calm ? 0 : .05 * Math.sin(now / 1300 + h)) - .6) / .8));
+    const edge = clear > 0 && lit && front < size * 1.6;
+    g.globalAlpha = edge ? .75 : Math.round(t * 5) / 5 * .87;
+    if (!g.globalAlpha) continue;
+    g.fillStyle = edge ? '#4fe0cf' : GLOAM;
+    const l = snap(x0 + i * size), u = snap(y0 + j * size) - (j ? 0 : 1);
+    g.fillRect(l, u, snap(x0 + (i + 1) * size) - l, snap(Math.min(y0 + (j + 1) * size, y0 + b.height + 1)) - u);
+  }
+  g.globalAlpha = 1;
+};
 let lastT = 0, near = 0, inView = true;
 const frame = now => {
   const dt = Math.min(.05, (now - lastT) / 1000 || .016);
@@ -104,6 +135,7 @@ const frame = now => {
   g.clearRect(0, 0, W, H);
   const age = now - born;
   pointer.power *= Math.exp(-3.2 * dt);
+  gloam(now, dt);
   if (lit) drawBlades(g, title, cell, age, pointer);
   else {
     /* Still dark: a few blades wake up under the pointer, and the stone stirs as it comes closer. */
@@ -135,8 +167,11 @@ const wake = () => { if (!running && g) { running = true; lastT = performance.no
 new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) wake(); }).observe($('scene'));
 head.addEventListener('pointermove', e => {
   const b = head.getBoundingClientRect();
-  pointer.x = e.clientX - b.left; pointer.y = e.clientY - b.top; pointer.power = 1; wake();
+  pointer.x = e.clientX - b.left; pointer.y = e.clientY - b.top; pointer.power = 1;
+  if (!lamp.want && lamp.on < .05) { lamp.x = pointer.x; lamp.y = pointer.y; }
+  lamp.x += (pointer.x - lamp.x) * .5; lamp.y += (pointer.y - lamp.y) * .5; lamp.want = 1; wake();
 });
+for (const gone of ['pointerleave', 'pointercancel']) head.addEventListener(gone, () => { lamp.want = 0; wake(); });
 
 /* ---- Films. Each one opens by itself, holds just before the big moment, and waits for you. ---- */
 const film = (id, hold) => {
@@ -173,7 +208,7 @@ const light = () => {
   head.classList.toggle('on', lit);
   $('light').classList.remove('ready');
   $('light').textContent = lit ? 'Put it out' : 'Light the waystone';
-  $('lightSay').textContent = lit ? 'Every region you free does this.' : 'This land has gone grey.';
+  $('lightSay').textContent = lit ? 'The Gloam is gone, and the village blooms.' : 'The Gloam has swallowed this village.';
   if (lit) { litStone('village'); born = performance.now(); plantTitle(); burst(); village.start(); }
   else village.reset();
   wake();
