@@ -18,7 +18,7 @@
 @font-face{font-family:Grenze;font-weight:400 600;font-display:swap;src:url(font/Grenze.woff2) format("woff2")}
 .btn{display:inline-grid;place-items:center;text-decoration:none}
 /* Every colour is sampled from the game's own footage. */
-:root{color-scheme:dark;--nav:56px;--side:20px;--under:240px;--gloom:#3c3c54;--ash:#b4b8ae;--forest:#17331d;--grass:#b4cc3c;--sky:#7f97d0;--stone:#4fe0cf;--lamp:#f8f0bd;--night:#1d1d33}
+:root{color-scheme:dark;--nav:56px;--side:20px;--under:240px;--blurb:60px;--gloom:#3c3c54;--ash:#b4b8ae;--forest:#17331d;--grass:#b4cc3c;--sky:#7f97d0;--stone:#4fe0cf;--lamp:#f8f0bd;--night:#1d1d33}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:var(--nav);scroll-behavior:smooth}
 body{margin:0;background:var(--forest);color:var(--lamp);font:400 21px/1.42 Grenze,Georgia,serif;overflow-x:clip}
@@ -53,12 +53,13 @@ header.on{background:var(--forest);color:var(--lamp)}
 /* The vines hang below the letters, so the gap under the title grows with it. */
 header{--fs:clamp(60px,20.9vw,250px)}
 .top{padding:40px var(--side) 24px}
-#what{margin-top:calc(var(--fs)*.2 + 8px);line-height:30px}
+#what{margin-top:calc(var(--fs)*.08 + 8px);line-height:30px}
+#what p:first-child{font-size:28px;font-weight:600;line-height:34px;margin-bottom:4px}
 h1{font-size:var(--fs);line-height:.8;white-space:nowrap}
 /* Framed to keep both the stone and the hero in; stoneAt() in site.js uses the same 55%. */
 .scene video,.scene .still{object-position:50% 55%}
 /* Film, words and button together fill one screen and no more. */
-.scene{position:relative;height:clamp(240px,100svh - var(--nav) - 102px - var(--fs) - var(--under) + 48px,112vw);overflow:hidden}
+.scene{position:relative;height:clamp(240px,100svh - var(--nav) - 110px - var(--blurb) - var(--fs)*.88 - var(--under) + 48px,112vw);overflow:hidden}
 button,.btn{min-width:232px}
 #glow{position:absolute;width:300px;height:340px;margin:-170px -150px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#4fe0cf99,#4fe0cf00);transition:opacity .2s}
 .on #glow{opacity:0!important;transition:opacity .8s}
@@ -123,9 +124,9 @@ nav a:last-child::after{display:none}
 @media(hover:hover){nav a:last-child:hover{background:none}nav a:hover span{background:#86f3e6}}
 
 @media(min-width:760px){
- :root{--side:4vw;--under:176px}
+ :root{--side:4vw;--under:176px;--blurb:30px}
  header{--fs:max(110px,min(21.4vw,28svh))}
- .scene{height:clamp(200px,100svh - var(--nav) - 102px - var(--fs) - 134px,56vw)}
+ .scene{height:clamp(200px,100svh - var(--nav) - 110px - var(--blurb) - var(--fs)*.88 - 134px,56vw)}
  .glide .film,.boss .film{height:clamp(300px,100svh - var(--nav) - var(--under),56vw)}
  nav{padding:0 calc(var(--side) - 12px)}
  nav a{padding:0 16px 0 12px}nav a:last-child{padding-right:12px}
@@ -140,8 +141,8 @@ nav a:last-child::after{display:none}
 @media(min-width:1200px) and (min-aspect-ratio:8/5){
  header{--fs:min(34svh,(92vw - 290px)/4.3);display:grid;grid-template-columns:auto 1fr}
  .top{padding-right:0}
- .scene{grid-area:2/1/3/3;height:clamp(240px,100svh - var(--nav) - 102px - var(--fs),56vw)}
- header .bar{grid-area:1/2;align-self:end;justify-self:end;flex-direction:column;align-items:flex-start;gap:28px;width:calc(232px + var(--side));padding:0 var(--side) calc(68px + var(--fs)*.24) 0}
+ .scene{grid-area:2/1/3/3;height:clamp(240px,100svh - var(--nav) - 110px - var(--blurb) - var(--fs)*.88,56vw)}
+ header .bar{grid-area:1/2;align-self:end;justify-self:end;flex-direction:column;align-items:flex-start;gap:28px;width:calc(232px + var(--side));padding:0 var(--side) calc(76px + var(--blurb) + var(--fs)*.12) 0}
  header .bar p{order:-1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}header,.still{transition:none}.ready{animation:none}.hit .film{animation:none}*,::before,::after{transition:none!important}}
@@ -151,7 +152,7 @@ nav a:last-child::after{display:none}
 <header id="village">
  <div class="top">
   <h1 id="name">Bloomward</h1>
-  <p id="what">A single-player voxel RPG</p>
+  <div id="what"><p>A single-player voxel RPG</p><p>Explore, fight and light the waystones to turn a grey kingdom green again.</p></div>
  </div>
  <div class="scene tap" id="scene"><video id="vBloom" src="vid/bloom.mp4" poster="img/bloom0.jpg" muted playsinline preload="auto" aria-label="A grey village turning green when its waystone is lit"></video><img class="still" src="img/bloom0.jpg" alt=""></div>
  <div class="bar"><button class="ready" id="light" type="button">Light the waystone</button><p id="lightSay" role="status">This land has gone grey.</p></div>
@@ -173,7 +174,7 @@ nav a:last-child::after{display:none}
  </section>
  <section class="play" id="play">
   <canvas id="field" style="position:absolute;left:0;top:0" aria-hidden="true"></canvas>
-  <h2>I need people who’ve never seen it</h2>
+  <h2>Wanted: people who’ve never seen it</h2>
   <p>The first chapter is playable, from waking up to the boss in the old castle. I’d like a few strangers to play it and tell me where they get stuck.</p>
   <button id="ask" type="button">Ask to playtest</button>
   <p class="note">Opens a Google Form that asks for your name, email and PC. See the <a href="privacy.html">privacy policy</a>.</p>

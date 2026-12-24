@@ -56,7 +56,10 @@ const plantTitle = () => {
   const mark = document.createElement('span');
   mark.style.cssText = 'display:inline-block;width:0;height:0';
   name.append(mark);
-  const base = mark.getBoundingClientRect().bottom - hb.top, floor = $('what').getBoundingClientRect().top - hb.top;
+  const base = mark.getBoundingClientRect().bottom - hb.top, films = $('scene').getBoundingClientRect().top - hb.top;
+  /* Vines stop short of the words under the title, and hang freely past them. */
+  const words = [...$('what').children].map(p => { const r = document.createRange(); r.selectNodeContents(p); return r.getBoundingClientRect(); });
+  const floorAt = x => Math.min(films, ...words.filter(r => x < r.right - hb.left + cell * 2).map(r => r.top - hb.top));
   mark.remove();
   W = hb.width; H = hb.height; g = size(cv, W, H);
   cv.style.height = H + 'px';
@@ -79,7 +82,7 @@ const plantTitle = () => {
         if (first || patch > .1) title.push({ x: x0 + i * cell, y: top + y + cell, h: 2 + (patch > .5) + (Math.random() > .6), tone: patch > 0 ? 1 : 0, wait, petal: first && i % 7 === 3 ? PETAL[i % 3] : 0 });
         first = false;
       }
-      if (!full(i, y) && full(i, y - 1) && patch < -.9 && y > cell * 4) title.push({ x: x0 + i * cell, y: top + y - cell, h: Math.min(2 + (i * 7 % 4), Math.floor((floor - top - y) / cell) - 1), down: true, wait: wait + 500 });
+      if (!full(i, y) && full(i, y - 1) && patch < -.9 && y > cell * 4) title.push({ x: x0 + i * cell, y: top + y - cell, h: Math.min(2 + (i * 7 % 4), Math.floor((floorAt(x0 + i * cell) - top - y) / cell) - 1), down: true, wait: wait + 500 });
     }
   }
 };
