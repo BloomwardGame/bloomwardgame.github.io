@@ -41,8 +41,8 @@ const drawBlades = (g, blades, c, age, push, root = ROOT) => {
     }
   }
 };
-const size = (cv, w, h) => {
-  const d = Math.min(2, devicePixelRatio || 1);
+const size = (cv, w, h, most = 2) => {
+  const d = Math.min(most, devicePixelRatio || 1);
   cv.width = Math.round(w * d); cv.height = Math.round(h * d);
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g;
 };
@@ -50,6 +50,9 @@ const pointer = { x: -1e4, y: -1e4, power: 0 };
 
 /* ---- The title: grass grows on the letters once the stone is lit ---- */
 const head = $('village'), cv = $('bloom'), name = $('name');
+/* The loose cubes have a small canvas of their own around the stone, so the big one can rest. */
+const CUBES = 520, kc = $('cubes');
+let kg, kx, drawn = false;
 let g, W, H, cell, title = [], cubes = [], born = 0, running = false, lit = false;
 const plantTitle = () => {
   const hb = head.getBoundingClientRect(), nb = name.getBoundingClientRect(), css = getComputedStyle(name), fs = parseFloat(css.fontSize);
@@ -61,8 +64,10 @@ const plantTitle = () => {
   const words = [...$('what').children].map(p => { const r = document.createRange(); r.selectNodeContents(p); return r.getBoundingClientRect(); });
   const floorAt = x => Math.min(films, ...words.filter(r => x < r.right - hb.left + cell * 2).map(r => r.top - hb.top));
   mark.remove();
-  W = hb.width; H = hb.height; g = size(cv, W, H);
-  cv.style.height = H + 'px';
+  W = hb.width; H = hb.height;
+  /* The grass never leaves the title, so its canvas ends where the film starts. */
+  g = size(cv, W, films);
+  cv.style.height = films + 'px';
   cell = Math.max(3, Math.round(fs / 24));
   const x0 = nb.left - hb.left, top = Math.floor(base - fs), rows = Math.ceil(fs * 1.25 / cell), cols = Math.ceil(nb.width / cell) + 2;
   const o = document.createElement('canvas');
@@ -72,6 +77,11 @@ const plantTitle = () => {
   q.fillText('Bloomward', 0, base - top);
   const px = q.getImageData(0, 0, o.width, o.height).data;
   const full = (i, y) => y >= 0 && y < o.height && px[(y * o.width + i * cell + (cell >> 1)) * 4 + 3] > 120;
+  findStone();
+  kx = Math.max(0, spot.x - CUBES);
+  const kw = Math.min(W, spot.x + CUBES) - kx;
+  kg = size(kc, kw, H, 1);
+  kc.style.cssText = `left:${kx}px;width:${kw}px;height:${H}px`;
   title = [];
   for (let i = 0; i < cols; i++) {
     let first = true;
@@ -85,13 +95,19 @@ const plantTitle = () => {
       if (!full(i, y) && full(i, y - 1) && patch < -.9 && y > cell * 4) title.push({ x: x0 + i * cell, y: top + y - cell, h: Math.min(2 + (i * 7 % 4), Math.floor((floorAt(x0 + i * cell) - top - y) / cell) - 1), down: true, wait: wait + 500 });
     }
   }
+  /* The last blade or flower is done this long after the stone is lit. */
+  grown = Math.max(0, ...title.map(b => b.wait)) + 1500;
 };
-/* Where the stone stands in the first shot, as parts of the film's frame. */
-const stoneAt = () => {
+/* Where the stone stands in the first shot, as parts of the film's frame. Measured when the layout changes, not on every frame. */
+let spot, shot;
+const findStone = () => {
   const b = $('scene').getBoundingClientRect(), hb = head.getBoundingClientRect();
   const k = Math.max(b.width / 16, b.height / 9);
-  return { x: b.left - hb.left + b.width / 2 + (STONE.x - .5) * 16 * k, y: b.top - hb.top + (b.height - 9 * k) * .55 + STONE.y * 9 * k, r: k };
+  shot = { x: b.left - hb.left, y: b.top - hb.top, w: b.width, h: b.height };
+  spot = { x: shot.x + b.width / 2 + (STONE.x - .5) * 16 * k, y: shot.y + (b.height - 9 * k) * .55 + STONE.y * 9 * k, r: k };
+  $('glow').style.transform = `translate(${spot.x}px,${spot.y}px)`;
 };
+const stoneAt = () => spot;
 const cube = (s, up, spread) => {
   const a = -Math.PI / 2 + (Math.random() - .5) * spread, v = up * (.4 + Math.random());
   return { x: s.x + (Math.random() - .5) * s.r * .9, y: s.y + (Math.random() - .5) * s.r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: cell * (Math.random() > .7 ? 1.6 : 1), t: 0, life: 1.1 + Math.random() * 1.1, col: Math.random() > .35 ? '#4fe0cf' : GRASS[2] };
@@ -99,19 +115,25 @@ const cube = (s, up, spread) => {
 const burst = () => { const s = stoneAt(); if (!calm) for (let i = 0; i < 60; i++) cubes.push(cube(s, 330, 2.6)); };
 /* The Gloam: blocks of darkness over the film. The stone holds a little of it off, your pointer carries a light,
    and lighting the stone drives it out in a wave. `clear` is how far that wave has got. */
+/* One canvas pixel per block, scaled up by the browser: a full-size layer over the film made it stutter. */
+const dark = $('gloam'), dg = dark.getContext('2d');
 const GLOAM = '#14141f', lamp = { x: 0, y: 0, on: 0, want: 0 };
 let clear = 0;
 const gloam = (now, dt) => {
-  const s = stoneAt(), b = $('scene').getBoundingClientRect(), hb = head.getBoundingClientRect();
-  const x0 = b.left - hb.left, y0 = b.top - hb.top, far = Math.hypot(W, b.height), size = Math.max(10, Math.round(s.r / 5));
-  /* Edges snap to the screen's own pixels, so no light leaks between the blocks. */
-  const px = cv.width / W, snap = v => Math.round(v * px) / px;
+  const s = spot, x0 = shot.x, y0 = shot.y, far = Math.hypot(W, shot.h), size = Math.max(10, Math.round(s.r / 5));
+  const cols = Math.ceil(shot.w / size), rows = Math.ceil((shot.h + 2) / size);
+  if (dark.width !== cols || dark.height !== rows || dark.size !== size) {
+    dark.width = cols; dark.height = rows; dark.size = size;
+    dark.style.width = cols * size + 'px'; dark.style.height = rows * size + 'px';
+  }
   if (calm) clear = lit ? far : 0;
   else clear = lit ? Math.min(far, clear + far * .8 * dt) : Math.max(0, clear - far * 1.6 * dt);
   lamp.on += (lamp.want - lamp.on) * Math.min(1, dt * 5);
-  if (clear >= far) return;
+  dark.hidden = clear >= far;
+  if (dark.hidden) return;
+  dg.clearRect(0, 0, cols, rows);
   const hold = s.r * (2.9 + near * 1.4 + (calm ? 0 : .12 * Math.sin(now / 900))), carry = s.r * 2.3 * lamp.on;
-  for (let i = 0; i * size < b.width; i++) for (let j = 0; j * size < b.height; j++) {
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x = x0 + (i + .5) * size, y = y0 + (j + .5) * size, d = Math.hypot(x - s.x, y - s.y);
     const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5, rough = (h - Math.floor(h) - .5) * .3;
     const front = d - clear + rough * size * 6;
@@ -120,29 +142,27 @@ const gloam = (now, dt) => {
     if (carry > 1) t = Math.min(t, Math.hypot(x - lamp.x, y - lamp.y) / carry);
     t = Math.max(0, Math.min(1, (t + rough + (calm ? 0 : .05 * Math.sin(now / 1300 + h)) - .6) / .8));
     const edge = clear > 0 && lit && front < size * 1.6;
-    g.globalAlpha = edge ? .75 : Math.round(t * 5) / 5 * .87;
-    if (!g.globalAlpha) continue;
-    g.fillStyle = edge ? '#4fe0cf' : GLOAM;
-    const l = snap(x0 + i * size), u = snap(y0 + j * size) - (j ? 0 : 1);
-    g.fillRect(l, u, snap(x0 + (i + 1) * size) - l, snap(Math.min(y0 + (j + 1) * size, y0 + b.height + 1)) - u);
+    dg.globalAlpha = edge ? .75 : Math.round(t * 5) / 5 * .87;
+    if (!dg.globalAlpha) continue;
+    dg.fillStyle = edge ? '#4fe0cf' : GLOAM;
+    dg.fillRect(i, j, 1, 1);
   }
-  g.globalAlpha = 1;
 };
-let lastT = 0, near = 0, inView = true;
+let lastT = 0, near = 0, inView = true, grown = 0;
 const frame = now => {
   const dt = Math.min(.05, (now - lastT) / 1000 || .016);
   lastT = now;
-  g.clearRect(0, 0, W, H);
+  if (drawn) g.clearRect(0, 0, W, H);
+  drawn = false;
   const age = now - born;
   pointer.power *= Math.exp(-3.2 * dt);
   gloam(now, dt);
-  if (lit) drawBlades(g, title, cell, age, pointer);
+  if (lit) { drawBlades(g, title, cell, age, pointer); drawn = true; }
   else {
     /* Still dark: a few blades wake up under the pointer, and the stone stirs as it comes closer. */
     const s = stoneAt(), here = pointer.power > .02;
     const want = here ? Math.max(0, 1 - Math.hypot(pointer.x - s.x, pointer.y - s.y) / (s.r * 7)) : 0;
     near += (want - near) * Math.min(1, dt * 5);
-    $('glow').style.left = s.x + 'px'; $('glow').style.top = s.y + 'px';
     $('glow').style.opacity = .3 + .2 * Math.sin(now / 700) + near * .5;
     if (!calm && Math.random() < dt * (5 + near * 34)) cubes.push(cube(s, 60 + near * 130, 1));
     const peek = [];
@@ -151,16 +171,16 @@ const frame = now => {
       b.up = (b.up || 0) + (Math.max(0, 1 - d) - (b.up || 0)) * Math.min(1, dt * 6);
       if (b.up > .03 && !b.down) peek.push({ ...b, h: b.h * b.up, tone: b.tone, petal: 0, wait: -1e4 });
     }
-    drawBlades(g, peek, cell, 0, null);
+    if (peek.length) { drawBlades(g, peek, cell, 0, null); drawn = true; }
   }
+  if (cubes.length) kg.clearRect(0, 0, W, H);
   cubes = cubes.filter(k => (k.t += dt) < k.life);
   for (const k of cubes) {
     k.x += k.vx * dt; k.y += k.vy * dt; k.vx *= 1 - .8 * dt; k.vy *= 1 - .7 * dt;
-    g.fillStyle = k.col; g.globalAlpha = Math.min(1, k.t * 6, (k.life - k.t) * 2);
-    g.fillRect(k.x, k.y, k.s, k.s);
+    kg.fillStyle = k.col; kg.globalAlpha = Math.min(1, k.t * 6, (k.life - k.t) * 2);
+    kg.fillRect(k.x - kx, k.y, k.s, k.s);
   }
-  g.globalAlpha = 1;
-  if (inView && (!lit || age < 5000 || cubes.length || pointer.power > .02) && !(calm && pointer.power <= .02)) requestAnimationFrame(frame);
+  if (inView && (!lit || age < grown || cubes.length || pointer.power > .02) && !(calm && pointer.power <= .02)) requestAnimationFrame(frame);
   else running = false;
 };
 const wake = () => { if (!running && g) { running = true; lastT = performance.now(); requestAnimationFrame(frame); } };
@@ -181,7 +201,12 @@ const film = (id, hold) => {
     if (state !== 'opening') return;
     if (v.currentTime >= hold) { v.pause(); state = 'held'; } else requestAnimationFrame(holdOn);
   };
-  const open = () => { state = 'opening'; v.playbackRate = .6; v.play().then(holdOn, () => { state = 'held'; }); };
+  const open = () => {
+    state = 'opening'; v.playbackRate = .6;
+    const roll = () => { if (state === 'opening') v.play().then(holdOn, () => { state = 'held'; }); };
+    /* Wait until the browser expects to play it through without stopping. */
+    v.readyState >= 4 ? roll() : v.addEventListener('canplaythrough', roll, { once: true });
+  };
   new IntersectionObserver(([e]) => { if (!calm && e.isIntersecting && state === 'new') open(); }, { threshold: .55 }).observe(v);
   /* Back to the start behind a fade, so the picture never jumps. */
   const back = then => {
@@ -225,7 +250,7 @@ const windFrame = now => {
   const dt = Math.min(.05, (now - wT) / 1000); wT = now;
   gust += ((wc.parentElement.matches(':hover') ? 2.6 : 1) - gust) * dt * 2;
   if (Math.random() < dt * 5 * gust) leaves.push({ x: -10, y: wh * (.35 + Math.random() * .65), s: 4 + Math.random() * 5, v: 120 + Math.random() * 160, p: Math.random() * 6, c: Math.random() > .25 ? GRASS[Math.floor(Math.random() * 3)] : PETAL[0] });
-  wg.clearRect(0, 0, ww, wh);
+  if (leaves.length) wg.clearRect(0, 0, ww, wh);
   leaves = leaves.filter(l => l.x < ww + 20 && l.y > -20);
   for (const l of leaves) {
     l.x += l.v * gust * dt; l.y += (Math.sin(now / 500 + l.p) * 30 - 34 * gust) * dt;
@@ -233,9 +258,9 @@ const windFrame = now => {
   }
   if (wSee && !calm) requestAnimationFrame(windFrame); else { wRun = false; if (calm) { leaves = []; wg.clearRect(0, 0, ww, wh); } }
 };
-const windSize = () => { ww = wc.parentElement.clientWidth; wh = wc.parentElement.clientHeight; wg = size(wc, ww, wh); };
+const windSize = () => { ww = wc.parentElement.clientWidth; wh = wc.parentElement.clientHeight; wg = size(wc, ww, wh, 1); };
 const blow = () => { if (wSee && !wRun && !calm) { wRun = true; wT = performance.now(); windSize(); requestAnimationFrame(windFrame); } };
-new IntersectionObserver(([e]) => { wSee = e.isIntersecting; blow(); }).observe(wc);
+new IntersectionObserver(([e]) => { wSee = e.isIntersecting; blow(); }, { threshold: .15 }).observe(wc);
 const leap = () => { cliff.start(); gust = 5; litStone('cliff'); $('jump').classList.remove('ready'); $('jump').textContent = 'Jump again'; };
 $('jump').addEventListener('click', leap);
 wc.parentElement.addEventListener('click', leap);
@@ -310,11 +335,15 @@ const settle = on => {
   calm = on;
   document.body.classList.toggle('calm', on);
   $('calm').textContent = on ? 'Start the moving effects' : 'Stop the moving effects';
-  if (on) { cubes = []; document.querySelectorAll('video').forEach(v => { if (v !== vS || !fight) v.pause(); }); }
+  if (on) { cubes = []; kg && kg.clearRect(0, 0, W, H); document.querySelectorAll('video').forEach(v => { if (v !== vS || !fight) v.pause(); }); }
   else { wake(); blow(); }
 };
 if (calm) settle(true);
 $('calm').addEventListener('click', () => settle(!calm));
+
+/* The films load one after another, so the one you see first isn't sharing the connection. */
+const first = $('vBloom'), rest = () => { $('vGlide').preload = $('vBoss').preload = 'auto'; };
+first.readyState >= 4 ? rest() : first.addEventListener('canplaythrough', rest, { once: true });
 
 let last = 0;
 const lay = () => {

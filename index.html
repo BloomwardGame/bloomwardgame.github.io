@@ -49,7 +49,8 @@ section,header{position:relative}
 
 header{background:var(--gloam);color:var(--ash);transition:background 1.6s .3s,color 1.2s .3s}
 header.on{background:var(--forest);color:var(--lamp)}
-#bloom{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#cubes{position:absolute;top:0;pointer-events:none;z-index:2}
+#bloom{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:2}
 /* The vines hang below the letters, so the gap under the title grows with it. */
 header{--fs:clamp(60px,20.9vw,250px)}
 .top{padding:40px var(--side) 24px}
@@ -61,13 +62,14 @@ h1{font-size:var(--fs);line-height:.8;white-space:nowrap}
 /* Film, words and button together fill one screen and no more. */
 .scene{position:relative;height:clamp(240px,100svh - var(--nav) - 110px - var(--blurb) - var(--fs)*.88 - var(--under) + 48px,112vw);overflow:hidden}
 button,.btn{min-width:232px}
-#glow{position:absolute;width:300px;height:340px;margin:-170px -150px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#4fe0cf99,#4fe0cf00);transition:opacity .2s}
+#glow{position:absolute;left:0;top:0;will-change:transform,opacity;width:300px;height:340px;margin:-170px -150px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#4fe0cf99,#4fe0cf00);}
 .on #glow{opacity:0!important;transition:opacity .8s}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:24px 32px;padding:32px var(--side) 40px;position:relative;z-index:3}
 
 .glide,.boss{background:var(--sky)}
 .glide .film,.boss .film{height:clamp(260px,100svh - var(--nav) - var(--under),112vw)}
 .film{overflow:hidden;position:relative}
+#gloam{position:absolute;left:0;top:-1px;image-rendering:pixelated;pointer-events:none}
 .still{position:absolute;inset:0;opacity:0;transition:opacity .7s;pointer-events:none}
 .still.up{opacity:1;transition-duration:.35s}
 .tap{cursor:pointer}
@@ -154,10 +156,11 @@ nav a:last-child::after{display:none}
   <h1 id="name">Bloomward</h1>
   <div id="what"><p>A single-player voxel RPG</p><p>Explore, fight and light the waystones to drive the Gloam out of the kingdom.</p></div>
  </div>
- <div class="scene tap" id="scene"><video id="vBloom" src="vid/bloom.mp4" poster="img/bloom0.jpg" muted playsinline preload="auto" aria-label="A grey village turning green when its waystone is lit"></video><img class="still" src="img/bloom0.jpg" alt=""></div>
+ <div class="scene tap" id="scene"><video id="vBloom" src="vid/bloom.mp4" poster="img/bloom0.jpg" muted playsinline preload="auto" aria-label="A grey village turning green when its waystone is lit"></video><img class="still" src="img/bloom0.jpg" alt=""><canvas id="gloam" aria-hidden="true"></canvas></div>
  <div class="bar"><button class="ready" id="light" type="button">Light the waystone</button><p id="lightSay" role="status">The Gloam has swallowed this village.</p></div>
  <div id="glow"></div>
  <canvas id="bloom" aria-hidden="true"></canvas>
+ <canvas id="cubes" aria-hidden="true"></canvas>
 </header>
 <main>
  <section class="glide" id="cliff">
@@ -165,7 +168,7 @@ nav a:last-child::after{display:none}
   <div class="bar"><div><h2>There’s a glider</h2><p>Find a cliff and jump.</p></div><button class="ready" id="jump" type="button">Jump</button></div>
  </section>
  <section class="boss" id="brute">
-  <div class="film tap" id="ring"><video id="vBoss" src="vid/boss_slam.mp4" poster="img/boss0.jpg" muted playsinline preload="auto" aria-label="A huge mossy stone creature swinging its fist at you"></video></div>
+  <div class="film tap" id="ring"><video id="vBoss" src="vid/boss_slam.mp4" poster="img/boss0.jpg" muted playsinline preload="metadata" aria-label="A huge mossy stone creature swinging its fist at you"></video></div>
   <div class="bar"><div><h2>This is the Greymoss Brute</h2><p id="bossSay" role="status">Dodge just before his fist lands.</p></div><button id="dodge" type="button">Fight him</button></div>
  </section>
  <section class="pair">
