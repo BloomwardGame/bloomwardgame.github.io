@@ -75,13 +75,11 @@ button,.btn{min-width:232px}
 .tap{cursor:pointer}
 #wind{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ready{animation:ready 2.6s ease-in-out infinite}
-.calm .ready,.calm.calm .hit .film{animation:none}
+.calm .ready{animation:none}
 @keyframes ready{0%,55%,100%{transform:none;box-shadow:0 6px 0 #1f8f86}75%{transform:translateY(-5px);box-shadow:0 11px 0 #1f8f86}}
 .boss video{object-position:33% 50%}
 .glide .bar{color:var(--night)}.boss .bar{background:var(--night)}
 .bar>div{flex:1 1 300px}
-.hit .film{animation:hit .45s steps(6)}
-@keyframes hit{0%,100%{transform:none}15%{transform:translate(-14px,18px)}35%{transform:translate(12px,-10px)}55%{transform:translate(-8px,6px)}75%{transform:translate(5px,-3px)}}
 
 .pair{display:grid;background:var(--forest)}
 .pair>div{padding:48px var(--side)}
@@ -147,7 +145,7 @@ nav a:last-child::after{display:none}
  header .bar{grid-area:1/2;align-self:end;justify-self:end;flex-direction:column;align-items:flex-start;gap:28px;width:calc(232px + var(--side));padding:0 var(--side) calc(76px + var(--blurb) + var(--fs)*.12) 0}
  header .bar p{order:-1}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}header,.still{transition:none}.ready{animation:none}.hit .film{animation:none}*,::before,::after{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}header,.still{transition:none}.ready{animation:none}*,::before,::after{transition:none!important}}
 </style></head><body>
 <a class="skip" href="#play">Skip to the playtest</a>
 <nav aria-label="Travel between waystones" id="stones"></nav>
@@ -168,8 +166,8 @@ nav a:last-child::after{display:none}
   <div class="bar"><div><h2>There’s a glider</h2><p>Find a cliff and jump.</p></div><button class="ready" id="jump" type="button">Jump</button></div>
  </section>
  <section class="boss" id="brute">
-  <div class="film tap" id="ring"><video id="vBoss" src="vid/boss_slam.mp4" poster="img/boss0.jpg" muted playsinline preload="metadata" aria-label="A huge mossy stone creature swinging its fist at you"></video></div>
-  <div class="bar"><div><h2>This is the Greymoss Brute</h2><p id="bossSay" role="status">Dodge just before his fist lands.</p></div><button id="dodge" type="button">Fight him</button></div>
+  <div class="film"><video id="vBoss" src="vid/boss_slam.mp4" poster="img/boss0.jpg" muted playsinline preload="metadata" aria-label="A huge mossy stone creature slamming its fist down"></video></div>
+  <div class="bar"><div><h2>This is the Greymoss Brute</h2><p>He’s the first boss you’ll fight.</p></div></div>
  </section>
  <section class="pair">
   <figure><img src="img/waystone.jpg" alt="The hero in front of a glowing waystone between two cottages" loading="lazy"></figure>

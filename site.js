@@ -5,7 +5,7 @@ const STONE = { x: .492, y: .45, hold: 1.15 }, EDGE = 1.85;
 let calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const GRASS = ['#9cb43c', '#b4cc3c', '#cfdc48'], ROOT = '#4c7a2c', PETAL = ['#f8f0bd', '#f8f0bd', '#8fb0f0'];
 
-/* Waystones in the menu: each lights when its section's button has been used. */
+/* Waystones in the menu: each lights when you've done its section's part, or watched the boss. */
 const places = [['village', 'The village'], ['cliff', 'The cliff'], ['brute', 'The Greymoss Brute']];
 $('stones').innerHTML = places.map(([id, label]) => `<a href="#${id}" id="to-${id}" ><svg aria-hidden="true" viewBox="0 0 13 19"><path class="r" d="M6 0h1v1h1v2h-1v1h-1v-1h-1v-2h1z"/><path class="s" d="M3 6h7v10h2v3h-11v-3h2z"/><path class="r" d="M5 8h3v2h-3zM5 12h1v2h-1zM7 12h1v2h-1z"/></svg><b>${label}</b></a>`).join('') + '<a href="#play" id="to-play"><span>Playtest</span></a>';
 /* The bar marks the part of the page you're in. */
@@ -265,36 +265,16 @@ const leap = () => { cliff.start(); gust = 5; litStone('cliff'); $('jump').class
 $('jump').addEventListener('click', leap);
 wc.parentElement.addEventListener('click', leap);
 
-/* ---- Dodge ---- */
-const vS = $('vBoss'), dodge = $('dodge'), say = $('bossSay'), brute = $('brute');
-const LANDS = 1.36, WINDOW = .38, SPEED = .7;
-let fight = 0, rolled = -1, keyed = -1e4;
-const run = (v, from, rate) => { v.currentTime = from; v.playbackRate = rate; return v.play().catch(() => {}); };
-const judge = () => {
-  if (fight !== 1) return;
-  if (vS.currentTime < LANDS && !vS.ended) return void requestAnimationFrame(judge);
-  fight = 2;
-  const safe = rolled >= LANDS - WINDOW;
-  say.textContent = safe ? 'He missed. Now you can hit him.' : rolled >= 0 ? 'Too early. He saw you move.' : 'That’s you flattened.';
-  if (!safe) { brute.classList.remove('hit'); void brute.offsetWidth; brute.classList.add('hit'); }
-  else litStone('brute');
-  dodge.setAttribute('aria-disabled', 'true');
-  setTimeout(() => { dodge.removeAttribute('aria-disabled'); dodge.textContent = safe ? 'Fight him again' : 'Try again'; fight = 0; }, 900);
-};
-const press = () => {
-  if (fight === 1) { if (rolled < 0) { rolled = vS.currentTime; dodge.textContent = 'Rolled'; } return; }
-  if (fight) return;
-  fight = 1; rolled = -1; dodge.textContent = 'Dodge'; say.textContent = 'Wait for it.';
-  run(vS, 0, SPEED).then(() => requestAnimationFrame(judge));
-};
-/* pointerdown, not click: a dodge should count the moment you press. */
-dodge.addEventListener('pointerdown', e => { if (e.button === 0) press(); });
-dodge.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); keyed = e.timeStamp; press(); } });
-/* Screen readers send a click with no press before it. */
-dodge.addEventListener('click', e => { if (!e.detail && e.timeStamp - keyed > 1000) press(); });
-/* The film works too: click to start the fight, then press to dodge. */
-$('ring').addEventListener('pointerdown', e => { if (fight === 1 && e.button === 0) press(); });
-$('ring').addEventListener('click', () => { if (!fight) press(); });
+/* ---- The boss: his film plays by itself each time you reach it ---- */
+const vS = $('vBoss');
+vS.addEventListener('ended', () => litStone('brute'));
+new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting) return void vS.pause();
+  if (calm) return;
+  if (vS.ended) vS.currentTime = 0;
+  vS.playbackRate = .7;
+  vS.play().catch(() => {});
+}, { threshold: .55 }).observe(vS);
 
 /* ---- The field: brush through it, tap to plant ---- */
 const fc = $('field');
@@ -335,7 +315,7 @@ const settle = on => {
   calm = on;
   document.body.classList.toggle('calm', on);
   $('calm').textContent = on ? 'Start the moving effects' : 'Stop the moving effects';
-  if (on) { cubes = []; kg && kg.clearRect(0, 0, W, H); document.querySelectorAll('video').forEach(v => { if (v !== vS || !fight) v.pause(); }); }
+  if (on) { cubes = []; kg && kg.clearRect(0, 0, W, H); document.querySelectorAll('video').forEach(v => v.pause()); }
   else { wake(); blow(); }
 };
 if (calm) settle(true);
